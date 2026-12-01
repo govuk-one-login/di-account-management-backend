@@ -52,7 +52,7 @@ jobs:
         run: pre-commit run --all-files --show-diff-on-failure
 
       - name: Checkov
-        uses: bridgecrewio/checkov-action@a32f8b5c5c7c958bc38947c65dfe139debaf0607
+        uses: bridgecrewio/checkov-action@83b08f51b20950f791f5caadcc92e336b371eb12
         with:
           directory: .
           output_format: cli

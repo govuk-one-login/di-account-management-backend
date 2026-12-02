@@ -2738,9 +2738,6 @@ Resources:
         TargetArn: !GetAtt DeleteEmailSubscriptionsDeadLetterQueue.Arn
       Environment:
         Variables:
-          # In demo (pre-merge tests) requests go to the integration test stub
-          # API, which persists request headers, so a placeholder token is used
-          # instead of the real secret.
           GOV_ACCOUNTS_PUBLISHING_API_TOKEN: !If
             - IsDemo
             - integration-test-stub-token # pragma: allowlist secret

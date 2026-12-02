@@ -270,10 +270,6 @@ export async function assertNoItem(
   );
 }
 
-// Polls (1s interval, default 30s) until a query matches zero items, for flows
-// where an item is expected to be deleted asynchronously. Returns as soon as
-// the table is empty for the criteria; throws naming the remaining match count
-// on timeout. Query errors propagate.
 export async function pollForNoItem(
   tableName: string,
   criteria: MatchCriteria,
@@ -312,10 +308,7 @@ export async function pollForNoItem(
   );
 }
 
-// Polls the IntegrationTestStubApiOutputsTable for a recorded request (written
-// after `afterEpochSeconds`) whose HTTP method and path satisfy the arguments.
-// Unlike pollForStubOutput this does not parse the body, so it works for
-// body-less requests such as DELETE. Throws after 30s with no match.
+// Does not parse the body, unlike pollForStubOutput, as DELETE has none.
 export async function pollForStubRequest(
   afterEpochSeconds: number,
   httpMethod: string,

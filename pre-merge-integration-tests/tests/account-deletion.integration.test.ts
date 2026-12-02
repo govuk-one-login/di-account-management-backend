@@ -1,22 +1,3 @@
-// Real-AWS integration test (run only via `npm run test:integration`) for the
-// account deletion cascade:
-//
-//   SQS -> SaveRawEvents -> RawEventsStore stream (AUTH_DELETE_ACCOUNT filter)
-//   -> PublishAccountDeletion -> SNS UserAccountDeletionTopic
-//   -> DeleteUserServices / DeleteActivityLog / DeleteInactiveAccountTracker /
-//      DeleteEmailSubscriptions
-//
-// Must NOT mock AWS. Happy path only: seed a record for one test user in each
-// table, send AUTH_DELETE_ACCOUNT, then assert every record is gone and that
-// GOV.UK was asked to delete the user's email subscriptions.
-//
-// In the demo stack DeleteEmailSubscriptions is pointed at the integration test
-// stub API (see template.yaml), so the real GOV.UK API is never called and the
-// request is observed via the stub outputs table instead.
-//
-// Isolation: the userId is UUID-suffixed. Seeded rows are removed by the
-// deletion flow itself, so no cleanup is needed.
-
 import { describe, expect, it } from "vitest";
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
 
@@ -32,7 +13,6 @@ import {
 } from "../aws-helpers.js";
 
 const CLIENT_ID = "someRpClientId";
-// The whole cascade has several async hops; allow generous time per assertion.
 const CASCADE_TIMEOUT_SECONDS = 90;
 const TEST_TIMEOUT_MS = 180_000;
 
@@ -176,7 +156,6 @@ describe("account-deletion", () => {
         ),
       ]);
 
-      // DeleteEmailSubscriptions calls DELETE {stub}/govuk/api/oidc-users/<sub>.
       const request = await pollForStubRequest(
         testStartEpochS,
         "DELETE",

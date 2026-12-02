@@ -119,10 +119,7 @@ jobs:
 
   check-stack-ready:
     if: ${{ needs.check-if-skipping-pre-merge.outputs.skip_found == 'false' }}
-    # Pinned: the check-stack-updated action installs Python 3.9, which is not
-    # available on the ubuntu-latest (26.04) image. Remove once the action is
-    # updated to a supported Python version.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     defaults:
       run:
         shell: bash

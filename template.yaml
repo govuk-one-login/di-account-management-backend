@@ -7568,6 +7568,131 @@ Resources:
       KmsKeyId: !GetAtt LoggingKmsKey.Arn
 
   ################################################
+  # Trip IAD circuit breaker (manual, invoked by support staff)
+  ################################################
+
+  TripIadCircuitBreakerFunction:
+    Type: AWS::Serverless::Function
+    DependsOn:
+      - TripIadCircuitBreakerFunctionLogGroup
+    Properties:
+      FunctionName: !Sub ${Environment}-${AWS::StackName}-trip-iad-circuit-breaker
+      CodeUri: src
+      PackageType: Zip
+      MemorySize: 256
+      Timeout: 30
+      Handler: trip-iad-circuit-breaker.handler
+      Role: !GetAtt TripIadCircuitBreakerRole.Arn
+      Environment:
+        Variables:
+          NODE_OPTIONS: --enable-source-maps
+          INACTIVE_ACCOUNT_CIRCUIT_BREAKER_TABLE_NAME: !Ref InactiveAccountCircuitBreakerTableName
+      DeploymentPreference:
+        Alarms: []
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Format: "esm"
+        OutExtension:
+          - .js=.mjs
+        Target: "es2022"
+        Sourcemap: true
+        EntryPoints:
+          - trip-iad-circuit-breaker.ts
+        Banner:
+          - js=import { createRequire } from 'module'; const require = createRequire(import.meta.url);
+
+  TripIadCircuitBreakerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      PermissionsBoundary: !If
+        - UsePermissionsBoundary
+        - !Ref PermissionsBoundary
+        - !Ref AWS::NoValue
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !Ref TripIadCircuitBreakerPolicy
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - "sts:AssumeRole"
+
+  TripIadCircuitBreakerPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - dynamodb:Query
+              - dynamodb:PutItem
+            Resource:
+              - !GetAtt InactiveAccountCircuitBreakerStore.Arn
+          - Effect: Allow
+            Action:
+              - kms:Decrypt
+              - kms:GenerateDataKey*
+            Resource:
+              - !GetAtt InactiveAccountCircuitBreakerStoreKey.Arn
+
+  # Runbook role assumed by the Level 2 service desk / on-call support
+  # (Identity Centre ApprovedServiceSupport) to run the "Tripping the breaker
+  # manually" runbook. It can only invoke the trip function: it has no direct
+  # access to the circuit breaker table.
+  # The /runbooks/ path and ${AWS::StackName} prefix are required by the
+  # secure pipeline permissions boundary.
+  TripIadCircuitBreakerRunbookRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Path: /runbooks/
+      RoleName: !Sub ${AWS::StackName}-Runbook-IadCircuitBreaker-Trip
+      Description: Allows service support to manually trip the IAD circuit breaker
+      PermissionsBoundary: !If
+        - UsePermissionsBoundary
+        - !Ref PermissionsBoundary
+        - !Ref AWS::NoValue
+      ManagedPolicyArns:
+        - !Ref TripIadCircuitBreakerRunbookPolicy
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub arn:aws:iam::${AWS::AccountId}:root
+            Action: sts:AssumeRole
+            Condition:
+              ArnLike:
+                aws:PrincipalARN:
+                  - !Sub arn:aws:iam::${AWS::AccountId}:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_ApprovedServiceSupport*
+
+  TripIadCircuitBreakerRunbookPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: InvokeTripIadCircuitBreaker
+            Effect: Allow
+            Action:
+              - lambda:InvokeFunction
+            Resource:
+              - !GetAtt TripIadCircuitBreakerFunction.Arn
+
+  TripIadCircuitBreakerFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${Environment}-${AWS::StackName}-trip-iad-circuit-breaker"
+      RetentionInDays: 90
+      KmsKeyId: !GetAtt LoggingKmsKey.Arn
+
+  ################################################
   # Query and Dispatch Inactive Accounts
   ################################################
 

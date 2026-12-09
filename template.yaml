@@ -7612,6 +7612,7 @@ Resources:
         - !Ref AWS::NoValue
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
         - !Ref TripIadCircuitBreakerPolicy
       AssumeRolePolicyDocument:
         Version: "2012-10-17"

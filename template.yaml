@@ -5745,6 +5745,8 @@ Resources:
               - !GetAtt AuditEncryptionKey.Arn
 
   SendSuspiciousActivityLambdaInvokePermission:
+    DependsOn:
+      - SendSuspiciousActivityFunction
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction

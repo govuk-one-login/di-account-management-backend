@@ -18,6 +18,7 @@
         "src/create-support-ticket.ts",
         "src/trigger-rsa-step.ts",
         "src/notification-service.ts",
+        "src/trip-iad-circuit-breaker.ts",
       ],
       "ignore": [
         "src/get-access-check-value.ts",
